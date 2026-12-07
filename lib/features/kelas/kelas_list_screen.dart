@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/app_models.dart';
 import '../../services/firestore_service.dart';
+import '../../services/user_role_service.dart';
 
 class KelasListScreen extends StatefulWidget {
   const KelasListScreen({super.key});
@@ -16,6 +17,7 @@ class _KelasListScreenState extends State<KelasListScreen> {
   final FirestoreService _firestore = FirestoreService.instance;
 
   String _selectedLevel = 'Semua';
+  bool _isAdmin = false;
 
   final List<String> _levels = [
     'Semua',
@@ -25,9 +27,27 @@ class _KelasListScreenState extends State<KelasListScreen> {
     'SMA',
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    _loadAdminStatus();
+  }
+
+  Future<void> _loadAdminStatus() async {
+    final isAdmin = await UserRoleService.isAdmin();
+
+    if (!mounted) return;
+
+    setState(() {
+      _isAdmin = isAdmin;
+    });
+  }
+
   // ================= TAMBAH DAN EDIT KELAS =================
 
   Future<void> _showKelasForm({KelasModel? kelas}) async {
+    if (!_isAdmin) return;
+
     final result = await showDialog<KelasModel>(
       context: context,
       builder: (_) => _KelasFormDialog(kelas: kelas),
@@ -67,6 +87,8 @@ class _KelasListScreenState extends State<KelasListScreen> {
   // ================= HAPUS KELAS =================
 
   Future<void> _deleteKelas(KelasModel kelas) async {
+    if (!_isAdmin) return;
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -154,21 +176,27 @@ class _KelasListScreenState extends State<KelasListScreen> {
                     fontWeight: FontWeight.w900,
                   ),
                 ),
+
                 const SizedBox(height: 8),
+
                 Text(
                   'Jenjang: ${kelas.level}',
                   style: const TextStyle(
                     color: AppColors.secondaryText,
                   ),
                 ),
+
                 const SizedBox(height: 6),
+
                 Text(
                   'Pengajar Utama: ${kelas.teacherName}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+
                 const Divider(height: 28),
+
                 Text(
                   'Generus Terdaftar (${relatedGenerus.length})',
                   style: const TextStyle(
@@ -176,7 +204,9 @@ class _KelasListScreenState extends State<KelasListScreen> {
                     fontSize: 14,
                   ),
                 ),
+
                 const SizedBox(height: 12),
+
                 if (relatedGenerus.isEmpty)
                   const Text(
                     'Belum ada Generus yang terdaftar di kelas ini.',
@@ -202,36 +232,44 @@ class _KelasListScreenState extends State<KelasListScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.pop(sheetContext);
-                          _showKelasForm(kelas: kelas);
-                        },
-                        icon: const Icon(Icons.edit),
-                        label: const Text('Edit'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
-                          foregroundColor: Colors.white,
+
+                if (_isAdmin) ...[
+                  const SizedBox(height: 20),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            _showKelasForm(kelas: kelas);
+                          },
+                          icon: const Icon(Icons.edit),
+                          label: const Text('Edit'),
                         ),
-                        onPressed: () {
-                          Navigator.pop(sheetContext);
-                          _deleteKelas(kelas);
-                        },
-                        icon: const Icon(Icons.delete_outline),
-                        label: const Text('Hapus'),
                       ),
-                    ),
-                  ],
-                ),
+
+                      const SizedBox(width: 10),
+
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            _deleteKelas(kelas);
+                          },
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('Hapus'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+
+                const SizedBox(height: 12),
               ],
             ),
           ),
@@ -246,23 +284,29 @@ class _KelasListScreenState extends State<KelasListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF0F2F1),
+
       appBar: AppBar(
         title: const Text('Data Kelas'),
         actions: [
-          IconButton(
-            onPressed: () => _showKelasForm(),
-            icon: const Icon(Icons.add_circle_outline),
-            tooltip: 'Tambah Kelas',
-          ),
+          if (_isAdmin)
+            IconButton(
+              onPressed: () => _showKelasForm(),
+              icon: const Icon(Icons.add_circle_outline),
+              tooltip: 'Tambah Kelas',
+            ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showKelasForm(),
-        backgroundColor: AppColors.primaryGreen,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Tambah Kelas'),
-      ),
+
+      floatingActionButton: _isAdmin
+          ? FloatingActionButton.extended(
+              onPressed: () => _showKelasForm(),
+              backgroundColor: AppColors.primaryGreen,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add),
+              label: const Text('Tambah Kelas'),
+            )
+          : null,
+
       body: Column(
         children: [
           Container(
@@ -300,6 +344,7 @@ class _KelasListScreenState extends State<KelasListScreen> {
               ),
             ),
           ),
+
           Expanded(
             child: StreamBuilder<List<KelasModel>>(
               stream: _firestore.watchKelas(),
@@ -342,6 +387,22 @@ class _KelasListScreenState extends State<KelasListScreen> {
                 return StreamBuilder<List<GenerusModel>>(
                   stream: _firestore.watchGenerus(),
                   builder: (context, generusSnapshot) {
+                    if (generusSnapshot.hasError) {
+                      return Center(
+                        child: Text(
+                          'Gagal memuat data Generus: '
+                          '${generusSnapshot.error}',
+                        ),
+                      );
+                    }
+
+                    if (generusSnapshot.connectionState ==
+                        ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator(),
+                      );
+                    }
+
                     final allGenerus = generusSnapshot.data ?? [];
 
                     return ListView.builder(
@@ -372,21 +433,26 @@ class _KelasListScreenState extends State<KelasListScreen> {
                                 ),
                               ),
                             ),
+
                             title: Text(
                               kelas.name,
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
+
                             subtitle: Text(
                               'Jenjang: ${kelas.level}\n'
                               'Pengajar: ${kelas.teacherName}\n'
                               'Jumlah: ${kelas.studentCount} Generus',
                             ),
+
                             isThreeLine: true,
+
                             trailing: const Icon(
                               Icons.chevron_right_rounded,
                             ),
+
                             onTap: () {
                               _showKelasDetail(
                                 kelas,
@@ -480,6 +546,7 @@ class _KelasFormDialogState extends State<_KelasFormDialog> {
       title: Text(
         widget.kelas == null ? 'Tambah Kelas' : 'Edit Kelas',
       ),
+
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -500,7 +567,9 @@ class _KelasFormDialogState extends State<_KelasFormDialog> {
                   return null;
                 },
               ),
+
               const SizedBox(height: 14),
+
               DropdownButtonFormField<String>(
                 initialValue: _selectedLevel,
                 decoration: const InputDecoration(
@@ -523,7 +592,9 @@ class _KelasFormDialogState extends State<_KelasFormDialog> {
                   }
                 },
               ),
+
               const SizedBox(height: 14),
+
               TextFormField(
                 controller: _teacherController,
                 decoration: const InputDecoration(
@@ -541,6 +612,7 @@ class _KelasFormDialogState extends State<_KelasFormDialog> {
           ),
         ),
       ),
+
       actions: [
         TextButton(
           onPressed: () {
@@ -548,6 +620,7 @@ class _KelasFormDialogState extends State<_KelasFormDialog> {
           },
           child: const Text('Batal'),
         ),
+
         ElevatedButton(
           onPressed: _submit,
           child: const Text('Simpan'),

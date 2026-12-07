@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../models/app_models.dart';
 import '../../services/firestore_service.dart';
 import '../../services/generus_excel_import_service.dart';
+import '../../services/user_role_service.dart';
 
 class GenerusListScreen extends StatefulWidget {
   const GenerusListScreen({super.key});
@@ -21,6 +22,7 @@ class _GenerusListScreenState extends State<GenerusListScreen> {
   List<GenerusModel> _generusList = [];
 
   bool _isLoading = false;
+  bool _isAdmin = false;
 
   final TextEditingController _searchCtrl = TextEditingController();
 
@@ -39,6 +41,17 @@ class _GenerusListScreenState extends State<GenerusListScreen> {
   void initState() {
     super.initState();
     _generusStream = _firestore.watchGenerus();
+    _loadAdminStatus();
+  }
+
+  Future<void> _loadAdminStatus() async {
+    final isAdmin = await UserRoleService.isAdmin();
+
+    if (!mounted) return;
+
+    setState(() {
+      _isAdmin = isAdmin;
+    });
   }
 
   @override
@@ -269,7 +282,6 @@ class _GenerusListScreenState extends State<GenerusListScreen> {
 
                   SizedBox(
                     width: double.infinity,
-                    height: 48,
                     child: ElevatedButton(
                       onPressed: _isLoading
                           ? null
@@ -397,6 +409,8 @@ class _GenerusListScreenState extends State<GenerusListScreen> {
 
   // KONFIRMASI DAN PROSES HAPUS
   Future<void> _deleteGenerus(GenerusModel g) async {
+    if (!_isAdmin) return;
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -472,18 +486,18 @@ class _GenerusListScreenState extends State<GenerusListScreen> {
                     ),
                   ),
                 ),
-
-                IconButton(
-                  icon: const Icon(
-                    Icons.edit_outlined,
-                    color: AppColors.primaryGreen,
+                if (_isAdmin)
+                  IconButton(
+                    icon: const Icon(
+                      Icons.edit_outlined,
+                      color: AppColors.primaryGreen,
+                    ),
+                    tooltip: 'Edit Data',
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _showGenerusForm(g);
+                    },
                   ),
-                  tooltip: 'Edit Data',
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    _showGenerusForm(g);
-                  },
-                ),
               ],
             ),
 
@@ -519,29 +533,30 @@ class _GenerusListScreenState extends State<GenerusListScreen> {
             Text('Kontak: ${g.parentPhone}'),
             Text('Alamat: ${g.address}'),
 
-            const SizedBox(height: 20),
-
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  _deleteGenerus(g);
-                },
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: Colors.red,
-                ),
-                label: const Text(
-                  'Hapus Data Generus',
-                  style: TextStyle(color: Colors.red),
-                ),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Colors.red),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+            if (_isAdmin) ...[
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _deleteGenerus(g);
+                  },
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: Colors.red,
+                  ),
+                  label: const Text(
+                    'Hapus Data Generus',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Colors.red),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
                 ),
               ),
-            ),
+            ],
 
             const SizedBox(height: 12),
           ],
@@ -555,26 +570,23 @@ class _GenerusListScreenState extends State<GenerusListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF0F2F1),
-
       appBar: AppBar(
         title: const Text('Data Generus'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.upload_file_rounded),
-            tooltip: 'Impor Excel',
-            onPressed: _isLoading ? null : _importExcel,
-          ),
-
-          IconButton(
-            icon: const Icon(Icons.person_add_alt_1_rounded),
-            tooltip: 'Tambah Generus',
-            onPressed: _isLoading
-                ? null
-                : () => _showGenerusForm(),
-          ),
+          if (_isAdmin) ...[
+            IconButton(
+              icon: const Icon(Icons.upload_file_rounded),
+              tooltip: 'Impor Excel',
+              onPressed: _isLoading ? null : _importExcel,
+            ),
+            IconButton(
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              tooltip: 'Tambah Generus',
+              onPressed: _isLoading ? null : () => _showGenerusForm(),
+            ),
+          ],
         ],
       ),
-
       body: StreamBuilder<List<GenerusModel>>(
         stream: _generusStream,
         builder: (context, snapshot) {
@@ -673,23 +685,19 @@ class _GenerusListScreenState extends State<GenerusListScreen> {
                                   ),
                                 ),
                               ),
-
                               title: Text(
                                 item.name,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-
                               subtitle: Text(
                                 'NISN: ${item.nisn} • ${item.kelas} • '
                                 'Wali: ${item.parentName}',
                               ),
-
                               trailing: const Icon(
                                 Icons.chevron_right_rounded,
                               ),
-
                               onTap: () => _showGenerusDetail(item),
                             ),
                           );

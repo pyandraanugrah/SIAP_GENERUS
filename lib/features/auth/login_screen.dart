@@ -39,17 +39,10 @@ class _LoginScreenState extends State<LoginScreen> {
       final email = _emailController.text.trim();
       final password = _passwordController.text;
 
-      // Akun demo tidak bergantung pada Firebase Authentication.
-      final isDemoAccount =
-          email == 'demo@siapgenerus.app' && password == 'Generus123!';
-
-      if (!isDemoAccount) {
-        await FirebaseAuth.instance.signInWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
-      }
-
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+ 	 email: email,
+ 	 password: password,
+	);
       if (!mounted) return;
 
       DummyDataStore.instance.login();
