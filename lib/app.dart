@@ -1,9 +1,12 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/login_screen.dart';
 
 class SiapGenerusApp extends StatelessWidget {
-  const SiapGenerusApp({super.key});
+  final FirebaseAuth? auth;
+
+  const SiapGenerusApp({super.key, this.auth});
 
   @override
   Widget build(BuildContext context) {
@@ -11,7 +14,7 @@ class SiapGenerusApp extends StatelessWidget {
       title: 'SIAP-GENERUS',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const LoginScreen(),
+      home: LoginScreen(auth: auth),
     );
   }
 }

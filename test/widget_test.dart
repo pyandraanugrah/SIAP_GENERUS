@@ -1,3 +1,4 @@
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,16 @@ import 'package:siap_generus/shared/widgets/app_logo.dart';
 import 'package:siap_generus/shared/widgets/default_avatar.dart';
 
 void main() {
+  final mockUser = MockUser(
+    uid: 'test-user-123',
+    email: 'demo@siapgenerus.app',
+  );
+
+  final mockAuth = MockFirebaseAuth(
+    mockUser: mockUser,
+    signedIn: false,
+  );
+  
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     // Official Pigeon-based Firebase Core mock for the current firebase_core.
@@ -24,8 +35,8 @@ void main() {
   testWidgets(
     'SIAP-GENERUS login, dashboard, avatar, and logout confirmation test',
     (WidgetTester tester) async {
-      await tester.pumpWidget(const SiapGenerusApp());
-
+      await tester.pumpWidget(SiapGenerusApp(auth: mockAuth));
+      
       // Verify Login Screen elements & AppLogo
       expect(find.text('SIAP-GENERUS'), findsOneWidget);
       expect(find.byType(AppLogo), findsOneWidget);

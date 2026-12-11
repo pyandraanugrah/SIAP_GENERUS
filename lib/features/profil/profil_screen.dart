@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-
 import '../../core/theme/app_colors.dart';
 import '../../data/dummy_data.dart';
 import '../../shared/widgets/default_avatar.dart';
@@ -8,7 +7,9 @@ import '../../shared/utils/avatar_picker_helper.dart';
 import '../auth/login_screen.dart';
 
 class ProfilScreen extends StatefulWidget {
-  const ProfilScreen({super.key});
+  final FirebaseAuth? auth;
+
+  const ProfilScreen({super.key, this.auth});
 
   @override
   State<ProfilScreen> createState() => _ProfilScreenState();
@@ -171,7 +172,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
     });
 
     try {
-      final auth = FirebaseAuth.instance;
+      final auth = widget.auth ?? FirebaseAuth.instance;
       if (auth.currentUser != null) {
         await auth.signOut();
       }
@@ -182,7 +183,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
     _dataStore.logout();
 
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      MaterialPageRoute(
+        builder: (_) => LoginScreen(auth: widget.auth),
+      ),
       (route) => false,
     );
   }

@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../features/dashboard/dashboard_screen.dart';
@@ -8,7 +9,13 @@ import '../../features/profil/profil_screen.dart';
 
 class MainNavigationShell extends StatefulWidget {
   final int initialIndex;
-  const MainNavigationShell({super.key, this.initialIndex = 0});
+  final FirebaseAuth? auth;
+
+  const MainNavigationShell({
+    super.key,
+    this.initialIndex = 0,
+    this.auth,
+  });
 
   @override
   State<MainNavigationShell> createState() => _MainNavigationShellState();
@@ -36,7 +43,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       const MateriScreen(),
       const PertemuanScreen(),
       const LaporanScreen(),
-      const ProfilScreen(),
+      ProfilScreen(auth: widget.auth),
     ];
 
     return Scaffold(

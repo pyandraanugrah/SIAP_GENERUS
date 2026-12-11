@@ -7,7 +7,9 @@ import '../../shared/navigation/main_navigation_shell.dart';
 import '../../shared/widgets/app_logo.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final FirebaseAuth? auth;
+
+  const LoginScreen({super.key, this.auth});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -39,10 +41,11 @@ class _LoginScreenState extends State<LoginScreen> {
       final email = _emailController.text.trim();
       final password = _passwordController.text;
 
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
- 	 email: email,
- 	 password: password,
-	);
+      await (widget.auth ?? FirebaseAuth.instance)
+          .signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
       if (!mounted) return;
 
       DummyDataStore.instance.login();
@@ -52,7 +55,9 @@ class _LoginScreenState extends State<LoginScreen> {
       });
 
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainNavigationShell()),
+        MaterialPageRoute(
+          builder: (_) => MainNavigationShell(auth: widget.auth),
+        ),
       );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
